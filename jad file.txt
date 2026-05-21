@@ -1,0 +1,288 @@
+import React, { useState, useEffect } from 'react';
+
+export default function ListaPH() {
+  // 1. Core State Management
+  const [items, setItems] = useState(() => {
+    // Load existing items from localStorage on initial render
+    if (typeof window !== 'undefined') {
+      const savedItems = localStorage.getItem('listaph_items');
+      if (savedItems) return JSON.parse(savedItems);
+    }
+    // Default fallback demo data
+    return [
+      { id: 1, name: 'Mechanical Keyboard', link: '#', shop: 'Shopee', price: 1999, purchased: false },
+      { id: 2, name: 'Wireless Mouse', link: '#', shop: 'Lazada', price: 850, purchased: true }
+    ];
+  });
+
+  // Form Field States
+  const [itemName, setItemName] = useState('');
+  const [productLink, setProductLink] = useState('');
+  const [shop, setShop] = useState('Shopee');
+  const [estimatedPrice, setEstimatedPrice] = useState('');
+
+  // 2. Sync with Browser Storage (Offline Saving)
+  useEffect(() => {
+    localStorage.setItem('listaph_items', JSON.stringify(items));
+  }, [items]);
+
+  // 3. Dynamic Financial Calculations
+  const estimatedTotal = items.reduce((sum, item) => sum + item.price, 0);
+  const purchasedTotal = items.reduce((sum, item) => sum + (item.purchased ? item.price : 0), 0);
+  const remainingTotal = estimatedTotal - purchasedTotal;
+  
+  const progressPercentage = items.length > 0 
+    ? Math.round((items.filter(item => item.purchased).length / items.length) * 100) 
+    : 0;
+
+  // 4. Interaction Handlers
+  const handleAddItem = (e) => {
+    e.preventDefault();
+    if (!itemName || !estimatedPrice) return alert('Please fill in at least the Item Name and Price!');
+
+    const newItem = {
+      id: Date.now(),
+      name: itemName,
+      link: productLink || '#',
+      shop: shop,
+      price: parseFloat(estimatedPrice) || 0,
+      purchased: false
+    };
+
+    setItems([...items, newItem]);
+    
+    // Reset Form
+    setItemName('');
+    setProductLink('');
+    setEstimatedPrice('');
+  };
+
+  const togglePurchased = (id) => {
+    setItems(items.map(item => 
+      item.id === id ? { ...item, purchased: !item.purchased } : item
+    ));
+  };
+
+  const deleteItem = (id) => {
+    setItems(items.filter(item => item.id !== id));
+  };
+
+  // Utility badge styling handler
+  const getShopBadgeStyles = (shopName) => {
+    switch (shopName) {
+      case 'Shopee': return 'bg-orange-500/20 text-orange-300';
+      case 'Lazada': return 'bg-blue-500/20 text-blue-300';
+      case 'TikTok Shop': return 'bg-pink-500/20 text-pink-300';
+      default: return 'bg-zinc-500/20 text-zinc-300';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-white p-6">
+      <div className="max-w-7xl mx-auto">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-4xl font-bold">ListaPH</h1>
+            <p className="text-zinc-400 mt-2">Philippine Online Shopping Tracker</p>
+          </div>
+
+          <div className="flex gap-3">
+            <button className="px-4 py-2 rounded-2xl bg-white text-black font-semibold hover:opacity-90 transition">
+              Export PDF
+            </button>
+            <button className="px-4 py-2 rounded-2xl border border-zinc-700 hover:bg-zinc-800 transition">
+              Export DOCX
+            </button>
+          </div>
+        </div>
+
+        {/* Dashboard Analytics Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <div className="bg-zinc-900 rounded-3xl p-5 shadow-lg border border-zinc-800">
+            <p className="text-zinc-400 text-sm">Estimated Total</p>
+            <h2 className="text-3xl font-bold mt-2">₱{estimatedTotal.toLocaleString()}</h2>
+          </div>
+
+          <div className="bg-zinc-900 rounded-3xl p-5 shadow-lg border border-zinc-800">
+            <p className="text-zinc-400 text-sm">Purchased</p>
+            <h2 className="text-3xl font-bold mt-2">₱{purchasedTotal.toLocaleString()}</h2>
+          </div>
+
+          <div className="bg-zinc-900 rounded-3xl p-5 shadow-lg border border-zinc-800">
+            <p className="text-zinc-400 text-sm">Remaining</p>
+            <h2 className="text-3xl font-bold mt-2">₱{remainingTotal.toLocaleString()}</h2>
+          </div>
+
+          <div className="bg-zinc-900 rounded-3xl p-5 shadow-lg border border-zinc-800">
+            <p className="text-zinc-400 text-sm">Progress</p>
+            <div className="w-full bg-zinc-800 rounded-full h-3 mt-4 overflow-hidden">
+              <div 
+                className="bg-white h-full transition-all duration-300" 
+                style={{ width: `${progressPercentage}%` }}
+              ></div>
+            </div>
+            <p className="text-sm text-zinc-400 mt-2">{progressPercentage}% Completed</p>
+          </div>
+        </div>
+
+        {/* Add New Item Form */}
+        <form onSubmit={handleAddItem} className="bg-zinc-900 rounded-3xl p-6 border border-zinc-800 mb-8">
+          <h2 className="text-2xl font-bold mb-6">Add New Item</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <input
+              type="text"
+              placeholder="Item Name"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-white text-white"
+              required
+            />
+
+            <input
+              type="url"
+              placeholder="Product Link"
+              value={productLink}
+              onChange={(e) => setProductLink(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-white text-white"
+            />
+
+            <select 
+              value={shop}
+              onChange={(e) => setShop(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-white text-white"
+            >
+              <option value="Shopee">Shopee</option>
+              <option value="Lazada">Lazada</option>
+              <option value="TikTok Shop">TikTok Shop</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <input
+              type="number"
+              placeholder="Estimated Price"
+              value={estimatedPrice}
+              onChange={(e) => setEstimatedPrice(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-white text-white"
+              required
+            />
+
+            <button type="submit" className="bg-white text-black font-semibold rounded-2xl px-4 py-3 hover:opacity-90 transition">
+              Add Item
+            </button>
+          </div>
+        </form>
+
+        {/* Dynamic Items Table */}
+        <div className="bg-zinc-900 rounded-3xl border border-zinc-800 overflow-hidden shadow-lg mb-8">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-zinc-800 text-zinc-300 text-sm uppercase tracking-wide">
+                <tr>
+                  <th className="p-4 text-left w-16">Bought</th>
+                  <th className="p-4 text-left">Item</th>
+                  <th className="p-4 text-left">Shop</th>
+                  <th className="p-4 text-left">Price</th>
+                  <th className="p-4 text-left">Status</th>
+                  <th className="p-4 text-left">Link</th>
+                  <th className="p-4 text-left w-16">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="p-8 text-center text-zinc-500">
+                      No items tracking yet. Add one above!
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((item) => (
+                    <tr key={item.id} className="border-t border-zinc-800 hover:bg-zinc-800/40 transition">
+                      <td className="p-4">
+                        <input 
+                          type="checkbox" 
+                          checked={item.purchased}
+                          onChange={() => togglePurchased(item.id)}
+                          className="w-5 h-5 accent-white cursor-pointer" 
+                        />
+                      </td>
+                      <td className={`p-4 font-medium transition-all ${item.purchased ? 'line-through text-zinc-500' : 'text-white'}`}>
+                        {item.name}
+                      </td>
+                      <td className="p-4">
+                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${getShopBadgeStyles(item.shop)}`}>
+                          {item.shop}
+                        </span>
+                      </td>
+                      <td className="p-4">₱{item.price.toLocaleString()}</td>
+                      <td className="p-4">
+                        {item.purchased ? (
+                          <span className="px-3 py-1 rounded-full bg-green-500/20 text-green-300 text-sm">
+                            Purchased
+                          </span>
+                        ) : (
+                          <span className="px-3 py-1 rounded-full bg-red-500/20 text-red-300 text-sm">
+                            Pending
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        {item.link && item.link !== '#' ? (
+                          <a href={item.link} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">
+                            Open Link
+                          </a>
+                        ) : (
+                          <span className="text-zinc-600">—</span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        <button 
+                          onClick={() => deleteItem(item.id)}
+                          className="text-zinc-500 hover:text-red-400 transition text-sm"
+                          title="Delete item"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Feature Cards Checklist footer */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-zinc-900 rounded-3xl p-6 border border-zinc-800">
+            <h2 className="text-xl font-bold mb-4">Features Status</h2>
+            <ul className="space-y-3 text-zinc-300">
+              <li>✅ Real-time expense calculation</li>
+              <li>✅ Dark mode UI</li>
+              <li>✅ Shopee & Lazada support</li>
+              <li className="text-zinc-500">⏳ Export to PDF & DOCX (Coming soon)</li>
+              <li>✅ Offline saving using browser storage</li>
+              <li>✅ Mobile responsive</li>
+            </ul>
+          </div>
+
+          <div className="bg-zinc-900 rounded-3xl p-6 border border-zinc-800">
+            <h2 className="text-xl font-bold mb-4">Planned Upgrades</h2>
+            <ul className="space-y-3 text-zinc-300">
+              <li>🚀 Auto price detection</li>
+              <li>🚀 Price drop notifications</li>
+              <li>🚀 Category filters</li>
+              <li>🚀 Shopping analytics</li>
+              <li>🚀 Shared shopping lists</li>
+              <li>🚀 AI budget suggestions</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
